@@ -1,22 +1,18 @@
 const express = require('express');
 const app = express();
-
-// Add express to your package.json dependencies
 app.use(express.json());
 
 const monday = require('@mondaycom/apps-sdk');
 
 // ========== CONFIGURATION ==========
-const RATE_CARD_BOARD_ID = '1234567890'; // REPLACE
-const HOURLY_RATE_COLUMN_ID = 'numbers'; // REPLACE
+const RATE_CARD_BOARD_ID = '2027800626';
+const HOURLY_RATE_COLUMN_ID = 'numeric_mksdhr6p';
 // ===================================
 
 // Your main function
-async function handleRateCardLookup(context) {
+async function handleRateCardLookup(payload, token) {
   try {
     console.log('🚀 Rate card automation started');
-    
-    const { payload, token } = context;
     
     if (!payload) {
       return { success: false, error: 'No payload received' };
@@ -85,11 +81,24 @@ async function handleRateCardLookup(context) {
   }
 }
 
-// Webhook endpoint for Monday.com
+// Webhook endpoint for Monday.com automations
 app.post('/webhook', async (req, res) => {
   try {
     console.log('📩 Webhook received');
-    const result = await handleRateCardLookup(req.body);
+    const { payload, token } = req.body;
+    const result = await handleRateCardLookup(payload, token);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Default endpoint for direct calls
+app.post('/', async (req, res) => {
+  try {
+    console.log('📩 Direct call received');
+    const { payload, token } = req.body;
+    const result = await handleRateCardLookup(payload, token);
     res.json(result);
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -101,11 +110,16 @@ app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'Server is running' });
 });
 
+// Root endpoint
+app.get('/', (req, res) => {
+  res.json({ status: 'OK', message: 'Auto Rate Card App is running' });
+});
+
 // Start server on port 8080
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);
 });
 
-// Export for Monday.com (if needed)
+// Export for both scenarios
 module.exports = handleRateCardLookup;
